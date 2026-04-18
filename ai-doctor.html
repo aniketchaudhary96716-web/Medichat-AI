@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MediChat AI</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060e1c;--surf:#0c1829;--surf2:#111f33;--bord:#1c3351;
+  --acc:#00e5b0;--acc2:#00b88c;--text:#ddeeff;--text2:#7a9bbf;--text3:#4a6a8a;
+  --danger:#ff4d6d;--warn:#f6a623;--ok:#22c77a;--mental:#9b7fe8;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Nunito',sans-serif;overflow:hidden}
+
+/* HEADER */
+.hdr{position:fixed;top:0;left:0;right:0;z-index:100;background:linear-gradient(180deg,var(--bg) 70%,transparent);padding:max(14px,env(safe-area-inset-top,14px)) 16px 8px;display:flex;align-items:center;gap:12px}
+.hdr-logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--acc),#009970);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;animation:logopulse 2.5s ease-out infinite}
+@keyframes logopulse{0%{box-shadow:0 0 0 0 rgba(0,229,176,.4)}70%{box-shadow:0 0 0 12px rgba(0,229,176,0)}100%{box-shadow:0 0 0 0 rgba(0,229,176,0)}}
+.hdr-title{font-family:'DM Serif Display',serif;font-size:19px;line-height:1}
+.hdr-sub{font-size:10px;color:var(--acc);font-weight:700;letter-spacing:.5px;margin-top:2px}
+.hdr-status{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text2)}
+.dot{width:7px;height:7px;background:var(--ok);border-radius:50%;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* CHAT */
+#chat{position:fixed;top:0;left:0;right:0;bottom:0;overflow-y:auto;padding:76px 12px 90px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+#chat::-webkit-scrollbar{width:3px}
+#chat::-webkit-scrollbar-thumb{background:var(--bord);border-radius:3px}
+
+/* MESSAGES */
+.mw{display:flex;margin-bottom:14px;gap:8px;animation:pop .28s cubic-bezier(.2,0,.3,1) both}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.mw.user{justify-content:flex-end}
+.mw.bot{align-items:flex-end}
+.av{width:30px;height:30px;border-radius:10px;flex-shrink:0;background:linear-gradient(135deg,var(--acc),#009970);display:flex;align-items:center;justify-content:center;font-size:15px}
+.bub-user{background:linear-gradient(135deg,#00b88c,#006d55);color:#fff;padding:11px 16px;border-radius:18px 18px 5px 18px;font-size:13.5px;line-height:1.6;max-width:85%;word-break:break-word}
+.bub-bot{background:var(--surf);border:1px solid var(--bord);border-radius:18px 18px 18px 5px;padding:14px 15px;font-size:13.5px;line-height:1.65;max-width:96%;width:100%}
+
+/* TYPING */
+.typing-w{display:flex;align-items:flex-end;gap:8px;margin-bottom:14px;animation:pop .28s both}
+.typing-b{background:var(--surf);border:1px solid var(--bord);border-radius:18px 18px 18px 5px;padding:14px 18px;display:flex;gap:5px}
+.td{width:6px;height:6px;background:var(--acc);border-radius:50%;animation:td 1.2s ease-in-out infinite}
+.td:nth-child(2){animation-delay:.2s}.td:nth-child(3){animation-delay:.4s}
+@keyframes td{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-7px);opacity:1}}
+
+/* REMEDY BLOCK */
+.rem-block{background:var(--surf2);border:1px solid var(--bord);border-radius:14px;overflow:hidden;margin-bottom:10px}
+.rem-block+.rem-block{margin-top:0}
+.rem-body{padding:14px 15px}
+.slbl{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;margin-top:14px;margin-bottom:7px;display:flex;align-items:center;gap:6px}
+.slbl:first-child{margin-top:0}
+.slbl.g{color:var(--acc)}.slbl.r{color:var(--danger)}.slbl.b{color:#5bc8e8}.slbl.p{color:var(--mental)}.slbl.o{color:var(--warn)}
+ul.rlist{list-style:none}
+ul.rlist li{font-size:13px;color:var(--text);padding:5.5px 0;border-bottom:1px solid var(--bord);display:flex;gap:9px;align-items:flex-start;line-height:1.6}
+ul.rlist li:last-child{border-bottom:none}
+ul.rlist li::before{content:'◆';color:var(--acc);font-size:7px;margin-top:5px;flex-shrink:0}
+ul.alist{list-style:none}
+ul.alist li{font-size:13px;color:var(--text);padding:4.5px 0;display:flex;gap:9px;align-items:flex-start;line-height:1.6}
+ul.alist li::before{content:'✕';color:var(--danger);font-size:10px;margin-top:2px;flex-shrink:0}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{padding:4px 10px;border-radius:20px;font-size:11.5px;font-weight:600}
+.tg{background:rgba(0,229,176,.08);color:var(--acc);border:1px solid rgba(0,229,176,.18)}
+
+/* EMERGENCY */
+.emg{background:rgba(255,77,109,.07);border:1.5px solid var(--danger);border-radius:14px;padding:18px;margin-bottom:10px}
+.emg-t{font-family:'DM Serif Display',serif;font-size:20px;color:var(--danger);margin-bottom:8px}
+.emg-d{font-size:13px;color:#ffa0b4;line-height:1.7;margin-bottom:14px}
+.emg-btn{background:var(--danger);color:#fff;border-radius:10px;padding:14px;text-align:center;font-weight:700;font-size:15px;animation:ebp 1.3s ease-in-out infinite}
+@keyframes ebp{0%,100%{opacity:1}50%{opacity:.7}}
+
+/* DOC ALERT */
+.docal{background:rgba(246,166,35,.07);border:1px solid rgba(246,166,35,.22);border-radius:9px;padding:10px 12px;font-size:12px;color:var(--warn);margin-top:12px;line-height:1.6;display:flex;gap:8px}
+
+/* MENTAL */
+.ment-card{background:rgba(155,127,232,.05);border:1px solid rgba(155,127,232,.22);border-radius:14px;overflow:hidden;margin-bottom:10px}
+.ment-hdr{background:linear-gradient(135deg,rgba(155,127,232,.12),rgba(124,94,196,.06));padding:14px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(155,127,232,.18)}
+.ment-name{font-family:'DM Serif Display',serif;font-size:16px;color:var(--mental)}
+.affirm{font-size:12.5px;color:var(--text2);font-style:italic;line-height:1.7;padding:10px 12px;border-left:3px solid var(--mental);background:rgba(155,127,232,.05);border-radius:0 8px 8px 0;margin-bottom:12px}
+
+/* FOLLOW-UP */
+.fu{background:rgba(0,229,176,.04);border:1px solid rgba(0,229,176,.13);border-radius:11px;padding:12px 14px;margin-top:8px}
+.fu-t{font-size:10px;font-weight:800;color:var(--acc);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px}
+.fu-q{font-size:12.5px;color:var(--text2);padding:4px 0;display:flex;gap:8px;line-height:1.55}
+.fu-q::before{content:'→';color:var(--acc);flex-shrink:0}
+.fu-w{color:var(--warn)}.fu-w::before{content:'⚠'}
+
+/* CHIPS */
+.chips{display:flex;flex-wrap:wrap;gap:7px;padding:4px 0 6px}
+.chip{background:var(--surf2);border:1px solid var(--bord);color:var(--text2);padding:7px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;transition:all .18s;font-family:'Nunito',sans-serif}
+.chip:active{background:rgba(0,229,176,.1);border-color:var(--acc);color:var(--acc)}
+
+/* DISCLAIMER */
+.disclaim{background:rgba(255,77,109,.07);border:1px solid rgba(255,77,109,.18);border-radius:9px;padding:10px 12px;font-size:12px;color:#ffa0b4;line-height:1.6;margin-top:10px}
+
+/* INPUT BAR */
+#bar{position:fixed;bottom:0;left:0;right:0;z-index:100;background:linear-gradient(0deg,var(--bg) 70%,transparent);padding:8px 12px max(14px,env(safe-area-inset-bottom,14px))}
+.bar-in{display:flex;align-items:flex-end;gap:8px;background:var(--surf);border:1px solid var(--bord);border-radius:18px;padding:8px 8px 8px 14px}
+#inp{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;resize:none;max-height:110px;min-height:24px;line-height:1.5;caret-color:var(--acc)}
+#inp::placeholder{color:var(--text3)}
+#sbtn{width:40px;height:40px;flex-shrink:0;background:linear-gradient(135deg,var(--acc),#009970);border:none;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .12s}
+#sbtn:active{transform:scale(.86)}
+
+/* WELCOME */
+.welcome{text-align:center;padding:10px 5px}
+.wlogo{font-size:52px;display:block;margin-bottom:8px}
+.wtitle{font-family:'DM Serif Display',serif;font-size:26px;margin-bottom:4px}
+.wsub{font-size:11px;color:var(--acc);font-weight:700;letter-spacing:.6px;margin-bottom:18px}
+.wfeatures{text-align:left;margin-bottom:16px}
+.wf{font-size:13px;color:var(--text2);padding:5px 0;display:flex;gap:9px;line-height:1.55}
+.wf-icon{font-size:15px;flex-shrink:0}
+
+/* MULTI HEADER */
+.mhdr{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:12px;color:var(--text2)}
+.mpill{background:rgba(0,229,176,.12);color:var(--acc);border:1px solid rgba(0,229,176,.22);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700}
+
+/* COMPACT */
+.card.compact .card-body{padding:10px 14px}
+.sec-div{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:800;letter-spacing:1px;color:var(--text3);text-transform:uppercase;margin:4px 0 10px}
+.sec-div::before,.sec-div::after{content:'';flex:1;height:1px;background:var(--bord)}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-logo">🩺</div>
+  <div>
+    <div class="hdr-title">MediChat AI</div>
+    <div class="hdr-sub">ADVANCED HEALTH ASSISTANT</div>
+  </div>
+  <div class="hdr-status"><div class="dot"></div>Offline</div>
+</div>
+
+<div id="chat"></div>
+
+<div id="bar">
+  <div class="bar-in">
+    <textarea id="inp" placeholder="Describe your symptoms…" rows="1"></textarea>
+    <button id="sbtn" onclick="sendMsg()">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════
+//   DISEASE DATABASE 100+
+// ═══════════════════════════
+const DB = [
+// RESPIRATORY
+{id:"cold",n:"Common Cold",cat:"Respiratory",icon:"🤧",risk:1,
+ p:["runny nose","sneezing","nasal congestion","stuffy nose","blocked nose"],
+ s:["sore throat","mild cough","mild fever","fatigue","watery eyes","sniffles"],
+ desc:"Viral upper respiratory infection — the world's most common illness.",
+ rem:["Honey + ginger + lemon tea 3× daily","Steam inhalation with eucalyptus oil","Garlic clove in warm milk at bedtime","Turmeric golden milk twice daily","Salt water nasal rinse (Neti pot)","Raw garlic — nature's antibiotic"],
+ av:["Cold drinks & ice cream","Dairy products (thickens mucus)","Air conditioning direct exposure","Smoking","Cold outdoor air"],
+ diet:["Warm chicken soup","Citrus fruits (Vitamin C)","Ginger tea","Hot broth","Honey"],
+ doc:"Fever >102°F for 3+ days, breathing difficulty, or symptoms worsening after 7 days",dur:"7–10 days"},
+
+{id:"flu",n:"Influenza (Flu)",cat:"Respiratory",icon:"🤒",risk:2,
+ p:["high fever","body ache","chills","muscle pain","shivering"],
+ s:["headache","extreme fatigue","dry cough","sore throat","sweating","loss of appetite","weakness"],
+ desc:"Highly contagious respiratory virus with sudden onset of fever and body aches.",
+ rem:["Complete bed rest — critical","Tulsi + ginger + black pepper tea","Honey + black pepper in warm water","Hot steam inhalation 3× daily","Turmeric milk with black pepper","Elderberry syrup (anti-viral)"],
+ av:["Going outside","Cold food and beverages","Physical exertion","Dairy products","Alcohol"],
+ diet:["Rice porridge","Warm vegetable broth","Coconut water","Pomegranate juice","Lemon honey water"],
+ doc:"Fever >104°F, breathing problems, persistent vomiting, or not improving after 7 days",dur:"5–7 days"},
+
+{id:"covid",n:"COVID-19–like Illness",cat:"Respiratory",icon:"🦠",risk:2,
+ p:["loss of taste","loss of smell","dry cough","fever"],
+ s:["fatigue","body ache","shortness of breath","headache","sore throat","brain fog"],
+ desc:"Viral respiratory illness with characteristic loss of taste and smell.",
+ rem:["Strict isolation and complete rest","Steam with peppermint 2× daily","Salt water gargling every 2 hours","Tulsi+ginger+pepper+cloves Kadha","Vitamin C + Zinc supplement","Prone positioning if breathless"],
+ av:["Contact with others","Cold food and drinks","Strenuous activity","Smoking"],
+ diet:["Warm soups","Citrus fruits","Ginger tea","Coconut water","Hot herbal teas"],
+ doc:"SpO2 <94%, chest pain, confusion, blue lips, or breathlessness at rest — EMERGENCY",dur:"10–14 days typical"},
+
+{id:"pneumonia",n:"Pneumonia",cat:"Respiratory",icon:"🫁",risk:3,
+ p:["chest pain breathing","phlegm","productive cough","difficulty breathing"],
+ s:["high fever","chills","fatigue","rapid breathing","bluish lips","confusion"],
+ desc:"Lung infection causing air sacs to fill with fluid — can be serious.",
+ rem:["Warm fluids constantly throughout the day","Fenugreek seed tea (breaks fever)","Ginger + turmeric + honey tea","Warm compress on chest","Propped position rest","Plenty of hydration"],
+ av:["Cold air","Smoking","Lying completely flat","Heavy exercise","Cold beverages"],
+ diet:["Warm broth","Honey","Garlic","Citrus fruits","High-protein soft foods"],
+ doc:"⚠️ See doctor urgently — requires chest X-ray and professional treatment",dur:"2–3 weeks"},
+
+{id:"bronchitis",n:"Acute Bronchitis",cat:"Respiratory",icon:"😮‍💨",risk:2,
+ p:["persistent cough","yellow phlegm","chest tightness cough"],
+ s:["wheezing","mild fever","fatigue","shortness of breath","coughing up mucus"],
+ desc:"Inflamed bronchial tubes usually following a cold or flu.",
+ rem:["Thyme tea — powerful natural expectorant","Honey + lemon + hot water hourly","Steam inhalation 3× daily","Ginger + black pepper decoction","Warm saline gargling"],
+ av:["Smoking","Dusty environments","Cold air","Dairy (thickens mucus)","Overexertion"],
+ diet:["Warm soups","Pineapple (bromelain)","Ginger tea","Spicy foods","Turmeric"],
+ doc:"Fever >101°F for 3+ days, coughing blood, or symptoms lasting >3 weeks",dur:"10–21 days"},
+
+{id:"asthma",n:"Asthma",cat:"Respiratory",icon:"💨",risk:2,
+ p:["wheezing","shortness of breath exercise","chest tightness"],
+ s:["cough at night","breathlessness","difficulty breathing","tightness in chest"],
+ desc:"Chronic airway inflammation causing episodes of breathing difficulty.",
+ rem:["Ginger tea with honey","Figs soaked overnight water next morning","Pranayama breathing exercises","Eucalyptus oil steam","Black seed in honey daily"],
+ av:["Dust, pollen, pet dander","Smoke","Cold dry air","Strong perfumes","Mold"],
+ diet:["Ginger","Turmeric","Apples","Flaxseeds","Vitamin D foods","Warm herbal teas"],
+ doc:"Immediately during any attack not relieved by rescue inhaler",dur:"Chronic condition"},
+
+{id:"sinusitis",n:"Sinusitis",cat:"Respiratory",icon:"😤",risk:1,
+ p:["facial pain","sinus pressure","nasal congestion sinus","face pressure"],
+ s:["headache sinus","post nasal drip","thick yellow discharge","loss of smell","tooth pain upper"],
+ desc:"Inflamed sinuses after a cold — causes face pressure and congestion.",
+ rem:["Saline nasal irrigation (Neti pot) 2× daily","Hot steam with eucalyptus 3× daily","Warm compress over sinuses","Ginger + pepper tea","Lots of raw garlic"],
+ av:["Smoking","Cold dry environments","Dairy products","Stress","Chlorinated pools"],
+ diet:["Spicy foods (decongests)","Warm broths","Horseradish","Garlic","Ginger tea"],
+ doc:"Symptoms >10 days, high fever, severe face pain, or visual changes",dur:"Acute: 2–4 weeks"},
+
+{id:"sorethroat",n:"Sore Throat",cat:"Respiratory",icon:"🗣️",risk:1,
+ p:["sore throat","throat pain","painful swallowing"],
+ s:["hoarse voice","swollen glands","mild fever","red throat","scratchy throat"],
+ desc:"Inflamed pharynx from viral or bacterial infection.",
+ rem:["Warm salt water gargle every 2 hours","Honey + ginger + lemon tea all day","Turmeric + salt water gargle","Apple cider vinegar gargle diluted","Licorice root tea"],
+ av:["Cold drinks","Spicy food","Smoking","Straining voice","Dry air"],
+ diet:["Honey tea","Warm broth","Cold yogurt (soothing)","Soft foods","Herbal teas"],
+ doc:"White patches on throat, rash, high fever, or difficulty swallowing liquids",dur:"3–7 days"},
+
+{id:"tonsil",n:"Tonsillitis",cat:"Respiratory",icon:"🤐",risk:2,
+ p:["swollen tonsils","white patches throat","very severe sore throat"],
+ s:["difficulty swallowing severe","muffled voice","fever","swollen neck glands","bad breath","ear pain"],
+ desc:"Inflamed tonsils — can be viral or bacterial (strep).",
+ rem:["Salt water gargle every 1–2 hours","Turmeric + salt warm gargle","Honey + lemon tea every few hours","Complete rest","Slippery elm tea"],
+ av:["Sharing utensils","Cold beverages","Spicy food","Straining voice"],
+ diet:["Honey tea","Warm soups","Cold yogurt","Soft foods","Lemon water"],
+ doc:"If breathing difficulty, abscess suspected, or symptoms >10 days",dur:"5–10 days"},
+
+// DIGESTIVE
+{id:"gerd",n:"Acid Reflux / GERD",cat:"Digestive",icon:"🔥",risk:1,
+ p:["heartburn","acid taste mouth","burning in chest after eating"],
+ s:["regurgitation","bloating","difficulty swallowing","chronic cough","belching after eating"],
+ desc:"Stomach acid flowing back into the esophagus causing burning pain.",
+ rem:["Aloe vera juice 2 tbsp before meals","Apple cider vinegar in water before meals","Chew fennel seeds after eating","Baking soda in water (acute relief)","Ginger tea 20 min before meals","Slippery elm tea"],
+ av:["Spicy food","Citrus fruits","Tomatoes","Chocolate","Alcohol","Lying down within 2h of eating","Coffee"],
+ diet:["Oatmeal","Ginger","Bananas","Lean proteins","Cooked vegetables","Alkaline water"],
+ doc:"Symptoms >2 weeks, difficulty swallowing, unexplained weight loss, or vomiting blood",dur:"Chronic condition"},
+
+{id:"gastritis",n:"Gastritis",cat:"Digestive",icon:"😣",risk:2,
+ p:["stomach pain","nausea","upper abdominal burning"],
+ s:["vomiting","bloating","indigestion","loss of appetite","dark stools","stomach discomfort"],
+ desc:"Inflammation of the stomach lining — often H. pylori or NSAID-related.",
+ rem:["Raw cabbage juice 100ml 2× daily","Licorice root tea","Chamomile tea","Probiotic-rich foods","Manuka honey","Slippery elm"],
+ av:["NSAIDs and aspirin","Alcohol","Spicy foods","Acidic foods","Coffee","Smoking","Stress"],
+ diet:["Plain rice","Bananas","Boiled vegetables","Yogurt","Coconut water","Oatmeal"],
+ doc:"Blood in vomit or dark stools, severe pain, fever, or no improvement in a week",dur:"Days to weeks"},
+
+{id:"gastro",n:"Gastroenteritis",cat:"Digestive",icon:"🤢",risk:2,
+ p:["vomiting","diarrhea","stomach cramps"],
+ s:["nausea","fever","chills","watery stool","loss of appetite","abdominal pain"],
+ desc:"Gut infection causing vomiting and diarrhea.",
+ rem:["ORS (Oral Rehydration Solution) — critical","BRAT diet: Banana, Rice, Applesauce, Toast","Ginger tea for nausea","Coconut water for electrolytes","Peppermint tea (anti-spasm)"],
+ av:["Dairy products","Fatty foods","Spicy food","Solid food until vomiting stops"],
+ diet:["Plain rice","Toast","Bananas","Clear broths","Coconut water"],
+ doc:"Blood in stool/vomit, fever >103°F, signs of dehydration, symptoms >3 days",dur:"1–3 days"},
+
+{id:"ibs",n:"Irritable Bowel Syndrome",cat:"Digestive",icon:"🌀",risk:1,
+ p:["alternating diarrhea constipation","crampy stomach","bowel issues recurring"],
+ s:["abdominal pain","mucus in stool","bloating gas","urgency to toilet","incomplete bowel movement"],
+ desc:"Chronic functional gut disorder affecting bowel habits and causing pain.",
+ rem:["Peppermint oil capsules (enteric coated)","Psyllium husk fiber daily","Ginger + fennel seed tea","Probiotic-rich foods daily","Low-FODMAP diet trial","Yoga and meditation"],
+ av:["Trigger foods (dairy, gluten, onions, beans)","Caffeine","Alcohol","Large meals","Stress"],
+ diet:["Low-FODMAP foods","Cooked vegetables","Rice","Oats","Ginger tea","Probiotics"],
+ doc:"Rectal bleeding, unexplained weight loss, or rapid worsening",dur:"Chronic"},
+
+{id:"constipation",n:"Constipation",cat:"Digestive",icon:"😖",risk:1,
+ p:["no bowel movement","hard stools","straining on toilet"],
+ s:["bloating","abdominal discomfort","painful defecation","feeling of incomplete emptying"],
+ desc:"Infrequent or difficult bowel movements — fewer than 3 per week.",
+ rem:["Warm lemon water first thing in morning","Prune juice — powerful natural laxative","Castor oil 1 tsp at bedtime","Psyllium husk in water","Triphala powder in warm water at night"],
+ av:["Processed low-fiber food","Dehydration","Sedentary lifestyle","Excess dairy","Ignoring urge to go"],
+ diet:["Prunes","Figs","Papaya","Oats","Flaxseeds","Broccoli","Lots of water"],
+ doc:"Blood in stool, sudden change in bowel habits, or constipation >2 weeks",dur:"Resolves with treatment"},
+
+{id:"ulcer",n:"Peptic Ulcer",cat:"Digestive",icon:"🩹",risk:2,
+ p:["burning stomach pain when empty","stomach pain improves after eating","gnawing stomach pain"],
+ s:["nausea","bloating","belching","dark stools","blood in vomit","weight loss"],
+ desc:"Sores in stomach lining — often H. pylori or NSAID related.",
+ rem:["Raw Manuka honey 2 tsp on empty stomach","Cabbage juice daily","Licorice root tea","Aloe vera gel","Banana (coats stomach lining)"],
+ av:["NSAIDs/aspirin","Alcohol","Smoking","Spicy foods","Coffee","Stress"],
+ diet:["Bananas","Cabbage soup","Yogurt","Honey","Oatmeal","Bone broth"],
+ doc:"Vomiting blood, black tarry stools, or sudden severe sharp abdominal pain",dur:"4–8 weeks with treatment"},
+
+{id:"jaundice",n:"Jaundice",cat:"Digestive",icon:"💛",risk:3,
+ p:["yellow skin","yellow eyes","dark urine"],
+ s:["pale stools","fatigue","itching","abdominal pain upper right","nausea","loss of appetite"],
+ desc:"Yellowing from elevated bilirubin — indicates liver involvement.",
+ rem:["Sugarcane juice fresh 2× daily","Papaya leaf juice 30ml 2× daily","Turmeric in warm water","Radish leaf juice","Lemon water frequently","Complete rest"],
+ av:["Alcohol — strictly","Fatty foods","Red meat","All medications without doctor approval"],
+ diet:["Sugarcane juice","Coconut water","Fresh fruits","Radish leaves","Clear soups","Barley water"],
+ doc:"See doctor urgently — jaundice requires diagnosis of underlying cause",dur:"Depends on cause"},
+
+{id:"foodpois",n:"Food Poisoning",cat:"Digestive",icon:"🤮",risk:2,
+ p:["sudden vomiting after eating","sudden diarrhea after eating","nausea after eating"],
+ s:["stomach cramps","fever","weakness","headache","watery stool","chills"],
+ desc:"Illness from contaminated food — rapid onset usually within hours.",
+ rem:["ORS solution every 15 minutes","Ginger + honey tea","Apple cider vinegar in water","Complete rest","Allow vomiting to clear toxins"],
+ av:["Solid foods until vomiting stops","Dairy","Spicy food","Alcohol"],
+ diet:["Clear liquids","ORS","Coconut water","BRAT diet when tolerated"],
+ doc:"Bloody diarrhea, fever >101.5°F, no improvement in 48h, or multiple people affected",dur:"1–3 days"},
+
+// CARDIOVASCULAR
+{id:"hypert",n:"High Blood Pressure",cat:"Cardiovascular",icon:"📈",risk:2,
+ p:["high blood pressure","hypertension"],
+ s:["headache back of head","dizziness","blurred vision","chest tightness","nosebleed","palpitations"],
+ desc:"Persistently elevated BP silently damaging heart, kidneys, and vessels.",
+ rem:["2 raw garlic cloves daily","Hibiscus tea 3 cups/day","Beetroot juice daily","Deep breathing 5 min 3× daily","Yoga and meditation","Magnesium supplement"],
+ av:["Excess salt","Alcohol","Smoking","Saturated fats","Caffeine excess","Stress"],
+ diet:["DASH diet","Bananas","Leafy greens","Berries","Oats","Dark chocolate","Pomegranate"],
+ doc:"BP >180/120 is hypertensive crisis — go to ER. Regular monitoring essential.",dur:"Chronic"},
+
+{id:"palpitation",n:"Heart Palpitations",cat:"Cardiovascular",icon:"💓",risk:2,
+ p:["heart pounding","heart racing","irregular heartbeat","palpitations"],
+ s:["chest fluttering","dizziness","shortness of breath","anxiety","chest discomfort"],
+ desc:"Uncomfortable awareness of the heartbeat — often benign, sometimes cardiac.",
+ rem:["Valsalva maneuver (bear down briefly)","Cold water splash on face","Deep slow 4-7-8 breathing","Reduce caffeine immediately","Magnesium glycinate supplement"],
+ av:["Caffeine","Energy drinks","Stress","Alcohol","Sleep deprivation","Stimulant supplements"],
+ diet:["Magnesium foods (spinach, nuts)","Potassium foods (bananas)","Calm herbal teas"],
+ doc:"Palpitations with chest pain, fainting, breathlessness, or lasting >30 minutes",dur:"Usually brief episodes"},
+
+{id:"anaemia",n:"Anaemia",cat:"Cardiovascular",icon:"🩸",risk:2,
+ p:["pale skin","fatigue anaemia","weak tired","pale nails"],
+ s:["dizziness","shortness of breath mild","cold hands feet","brittle nails","headache","fast heartbeat","pale gums"],
+ desc:"Low red blood cells or haemoglobin reducing oxygen delivery to tissues.",
+ rem:["Beetroot + carrot + spinach juice daily","Pomegranate juice daily","Dates and raisins daily","Blackstrap molasses in warm water","Vitamin C with iron food — enhances absorption","Fenugreek seeds soaked overnight"],
+ av:["Tea/coffee with meals (blocks iron absorption)","Calcium with iron foods","Alcohol","Processed foods","Prolonged deficiency"],
+ diet:["Spinach","Lentils","Red meat (if non-vegetarian)","Pumpkin seeds","Tofu","Beetroot","Pomegranate","Dried apricots"],
+ doc:"Severe fatigue, breathlessness at rest, or blood loss suspected — blood test needed",dur:"Months with treatment"},
+
+// NEUROLOGICAL
+{id:"migraine",n:"Migraine",cat:"Neurological",icon:"🤕",risk:2,
+ p:["severe one-sided headache","throbbing headache","migraine"],
+ s:["visual aura","sensitivity to light","sensitivity to sound","nausea","vomiting headache"],
+ desc:"Recurrent severe headache often one-sided with nausea and sensory sensitivity.",
+ rem:["Dark quiet room immediately","Cold compress on forehead","Ginger tea (anti-nausea)","Peppermint oil on temples","Magnesium glycinate supplement","Butterbur extract (preventive)"],
+ av:["Bright lights","Loud sounds","Aged cheese, red wine, MSG, chocolate","Skipping meals","Dehydration","Stress"],
+ diet:["Regular meal schedule","Ginger","Magnesium-rich foods","Omega-3 foods","Hydration"],
+ doc:"Worst headache of your life, fever with headache, or new neurological symptoms",dur:"4–72 hours per episode"},
+
+{id:"tensionha",n:"Tension Headache",cat:"Neurological",icon:"😤",risk:1,
+ p:["tension headache","band-like headache","pressure around head","dull headache"],
+ s:["head pressure","neck pain with headache","shoulder tension","stress headache"],
+ desc:"Dull pressure headache around the whole head — the most common headache.",
+ rem:["Neck and shoulder massage","Hot compress on neck and shoulders","Peppermint oil on temples","Deep breathing exercises","Ginger + pepper tea"],
+ av:["Prolonged screen time","Poor posture","Stress","Skipping meals","Dehydration"],
+ diet:["Hydration first priority","Magnesium foods","Ginger","Regular meals"],
+ doc:"Daily headaches, progressively worse, or with neurological symptoms",dur:"30 min to several hours"},
+
+{id:"vertigo",n:"Vertigo / Dizziness",cat:"Neurological",icon:"🌀",risk:2,
+ p:["dizziness","vertigo","room spinning","balance problems"],
+ s:["nausea vertigo","vomiting dizziness","ear fullness","ringing ears","unsteady"],
+ desc:"Sensation of spinning — usually inner ear or vestibular disorder.",
+ rem:["Epley maneuver (BPPV)","Ginger root tea — anti-nausea","Ginkgo biloba extract","Lie flat and rest during episode","Stay well hydrated"],
+ av:["Sudden position changes","Bright lights","Caffeine","Alcohol","High-sodium diet"],
+ diet:["Ginger tea","Low-sodium foods","Hydration","Small frequent meals"],
+ doc:"With hearing loss, facial weakness, severe vomiting, double vision, or head trauma",dur:"Varies by cause"},
+
+{id:"sciatica",n:"Sciatica",cat:"Neurological",icon:"⚡",risk:2,
+ p:["shooting leg pain","back pain radiating to leg","pain from back to foot"],
+ s:["numbness in leg","tingling in foot","weakness in leg","burning leg pain"],
+ desc:"Pain along the sciatic nerve from lower back through the leg.",
+ rem:["Ice first 48h then heat alternating","Piriformis and hamstring stretches","Cobra pose and child's pose yoga","Turmeric milk with black pepper","Capsaicin cream topical"],
+ av:["Prolonged sitting","Heavy lifting","Soft mattresses","Long car drives"],
+ diet:["Anti-inflammatory diet","Turmeric","Ginger","Omega-3","Magnesium","Vitamin B12"],
+ doc:"Loss of bladder/bowel control, progressive weakness, or injury",dur:"4–8 weeks typically"},
+
+{id:"neuropathy",n:"Peripheral Neuropathy",cat:"Neurological",icon:"🔌",risk:2,
+ p:["tingling feet","numbness feet","burning feet","pins and needles"],
+ s:["numbness hands and feet","loss of sensation feet","weakness extremities","electric shock feeling"],
+ desc:"Nerve damage causing tingling, numbness, and pain in hands/feet.",
+ rem:["Alpha-lipoic acid supplement","Vitamin B12 supplement (critical)","Warm foot soak with Epsom salt","Gentle foot massage","Benfotiamine supplement"],
+ av:["Alcohol","Tight shoes","Extreme temperatures","Vitamin B12 depleting medications"],
+ diet:["B12 foods","B6 foods","Omega-3","Turmeric","Spinach and broccoli"],
+ doc:"See doctor to find cause — diabetes, B12 deficiency, or other conditions",dur:"Depends on cause"},
+
+// MUSCULOSKELETAL
+{id:"oa",n:"Joint Pain / Osteoarthritis",cat:"Musculoskeletal",icon:"🦴",risk:2,
+ p:["joint pain","joint stiffness","knee pain","hip pain","creaking joints"],
+ s:["joint swelling","grating sensation joint","reduced range of motion","pain with movement"],
+ desc:"Wear-and-tear cartilage breakdown in joints — very common after 40.",
+ rem:["Turmeric + black pepper supplement","Boswellia supplement","Ginger compress on joint","Epsom salt bath","Low-impact exercise: swimming, cycling","Heat/cold therapy alternating"],
+ av:["High-impact exercise","Excess weight","Repetitive joint strain","Sedentary lifestyle"],
+ diet:["Turmeric","Ginger","Omega-3","Cherries","Collagen-rich foods","Green tea"],
+ doc:"Severe pain limiting mobility, rapid swelling, fever with joint pain",dur:"Chronic"},
+
+{id:"backpain",n:"Lower Back Pain",cat:"Musculoskeletal",icon:"🔧",risk:2,
+ p:["lower back pain","back pain","lumbar pain","back hurts"],
+ s:["back stiffness","pain when bending","muscle spasm back","pain after sitting","morning back stiffness"],
+ desc:"Pain in lumbar region — most common reason for doctor visits worldwide.",
+ rem:["Ice first 48h, then heat alternating","Gentle walking (best medicine)","Child's pose yoga stretch","Cat-cow yoga stretches","Turmeric milk","Epsom salt bath"],
+ av:["Bed rest >2 days (worsens it)","Heavy lifting with bent back","Poor posture","Soft mattresses"],
+ diet:["Anti-inflammatory diet","Turmeric","Ginger","Calcium","Magnesium","Vitamin D"],
+ doc:"Pain in both legs, bladder/bowel symptoms, fever, or not improving in 4 weeks",dur:"Acute: 4–6 weeks"},
+
+{id:"neckpain",n:"Neck Pain",cat:"Musculoskeletal",icon:"😓",risk:1,
+ p:["neck pain","neck stiffness","cervical pain","pain turning head"],
+ s:["shoulder pain","headache from neck","numbness in arm","upper back pain"],
+ desc:"Neck muscle strain or cervical issue — often posture or tech-neck related.",
+ rem:["Warm compress on neck","Gentle neck stretches","Arnica gel massage","Magnesium oil spray","Ice for acute injury then heat"],
+ av:["Looking down at phone (tech neck)","Sleeping on stomach","Pillows too high","Prolonged screen use"],
+ diet:["Calcium foods","Vitamin D","Magnesium","Anti-inflammatory diet"],
+ doc:"Numbness/weakness in arms, injury, or not improving in 2 weeks",dur:"Days to weeks"},
+
+{id:"gout",n:"Gout",cat:"Musculoskeletal",icon:"🦶",risk:2,
+ p:["sudden severe joint pain","big toe pain","hot swollen joint sudden"],
+ s:["redness and warmth in joint","night pain in joint","ankle pain sudden","joint tenderness extreme"],
+ desc:"Painful arthritis from uric acid crystal deposits — often big toe.",
+ rem:["Cherry juice or tart cherries daily","Cold compress on affected joint","Celery seed tea","Apple cider vinegar in water daily","Rest joint elevated","Baking soda in water"],
+ av:["Red meat and organ meats","Shellfish","Beer and alcohol","High-fructose corn syrup","Sardines"],
+ diet:["Cherries","Vitamin C foods","Low-fat dairy","Plenty of water (3L/day)","Celery"],
+ doc:"First attack or frequent attacks — preventive medication may be needed",dur:"Acute attack: 3–10 days"},
+
+{id:"fibro",n:"Fibromyalgia",cat:"Musculoskeletal",icon:"🌡️",risk:2,
+ p:["widespread body pain","pain all over","tender all over"],
+ s:["fatigue everywhere","sleep not refreshing","brain fog","morning stiffness widespread","headache fibro","numbness tingling fibro"],
+ desc:"Chronic widespread pain with fatigue and cognitive symptoms.",
+ rem:["Gentle aerobic exercise — critical","Magnesium malate supplement","Warm Epsom salt baths daily","Mindfulness-based stress reduction","Sleep hygiene","CoQ10 supplement"],
+ av:["Overexertion","Poor sleep","Stress","Sedentary lifestyle","Processed foods"],
+ diet:["Anti-inflammatory diet","Magnesium-rich foods","Vitamin D","Low-glycemic foods","Turmeric"],
+ doc:"See rheumatologist for proper diagnosis",dur:"Chronic"},
+
+{id:"plantar",n:"Plantar Fasciitis",cat:"Musculoskeletal",icon:"👣",risk:1,
+ p:["heel pain","foot pain first step morning","bottom of foot pain"],
+ s:["heel pain after sitting","arch pain","pain worse in morning","stabbing heel"],
+ desc:"Inflamed plantar fascia — sharp heel pain worst in the morning.",
+ rem:["Frozen water bottle rolling under foot","Calf + plantar stretches before getting up","Arnica gel massage","Ice 3× daily","Epsom salt foot soak","Supportive footwear"],
+ av:["Walking barefoot on hard floors","Worn-out shoes","High heels","Overweight"],
+ diet:["Anti-inflammatory diet","Vitamin C","Omega-3","Collagen foods"],
+ doc:"Severe pain or not improving after 3 months",dur:"3–12 months"},
+
+// SKIN
+{id:"eczema",n:"Eczema",cat:"Skin",icon:"🔴",risk:1,
+ p:["itchy rash","dry itchy skin","eczema","skin redness patches"],
+ s:["skin scaling","thickened skin","weeping skin","itch worse at night","skin inflammation"],
+ desc:"Chronic inflammatory skin condition causing itchy, dry, inflamed skin.",
+ rem:["Coconut oil as moisturizer after shower","Colloidal oatmeal bath","Aloe vera gel application","Evening primrose oil supplement","Calendula cream"],
+ av:["Harsh soaps","Hot showers","Wool clothing","Known allergens","Stress","Scratching"],
+ diet:["Anti-inflammatory diet","Probiotics","Omega-3 rich foods","Turmeric"],
+ doc:"Infected, severe sleep disruption, or widespread",dur:"Chronic — flares and remissions"},
+
+{id:"acne",n:"Acne",cat:"Skin",icon:"😤",risk:1,
+ p:["pimples","acne","blackheads","whiteheads","face breakout"],
+ s:["oily skin","red bumps","cystic acne","pus-filled spots"],
+ desc:"Clogged hair follicles from sebum and dead skin.",
+ rem:["Tea tree oil diluted (spot treatment)","Honey + cinnamon mask 2×/week","Aloe vera gel overnight","Zinc supplement (30mg/day)","Neem face wash","Salicylic acid wash"],
+ av:["Touching face","Dairy (worsens in many people)","High glycemic foods","Heavy oily makeup","Harsh scrubbing","Stress"],
+ diet:["Low glycemic diet","Zinc foods (pumpkin seeds)","Omega-3","Green tea","Plenty of water","Probiotics"],
+ doc:"Cystic acne or significant scarring — see dermatologist",dur:"Ongoing management"},
+
+{id:"hives",n:"Hives / Urticaria",cat:"Skin",icon:"🌸",risk:2,
+ p:["hives","raised welts","wheals on skin","sudden itchy bumps raised"],
+ s:["intense itching","swelling","redness","burning skin","skin rash allergic"],
+ desc:"Raised itchy welts from allergic or immune reaction.",
+ rem:["Cool compress immediately","Calamine lotion","Oatmeal bath","Baking soda paste on welts","Aloe vera gel","OTC antihistamine"],
+ av:["Known allergens","Hot showers","Tight clothing","Stress","Aspirin/NSAIDs","Scratching"],
+ diet:["Quercetin-rich foods (onions, apples)","Vitamin C","Anti-inflammatory diet","Identify food triggers"],
+ doc:"Swelling of lips, tongue, or throat — ANAPHYLAXIS EMERGENCY. Hives >6 weeks needs evaluation",dur:"Acute: hours to days"},
+
+{id:"psoriasis",n:"Psoriasis",cat:"Skin",icon:"🔷",risk:2,
+ p:["thick scaly skin patches","silver scales","plaque on skin"],
+ s:["red patches scaly","scalp scaling severe","nail pitting","itching psoriasis"],
+ desc:"Autoimmune accelerated skin cell turnover forming thick silver scales.",
+ rem:["Aloe vera gel daily","Dead Sea salt bath","Coconut oil + turmeric paste","Controlled sunlight 15 min daily","Apple cider vinegar on scalp"],
+ av:["Stress — major trigger","Alcohol","Smoking","Harsh skin products","Skin injuries"],
+ diet:["Mediterranean diet","Fatty fish","Colorful vegetables","Turmeric","Berries","Vitamin D"],
+ doc:"See dermatologist — biologics and prescription treatments available",dur:"Chronic"},
+
+{id:"ringworm",n:"Ringworm / Tinea",cat:"Skin",icon:"⭕",risk:1,
+ p:["ring-shaped rash","circular itchy rash","tinea","ring patch on skin"],
+ s:["scaly ring elevated edges","itching circular rash","red circular patch"],
+ desc:"Fungal skin infection forming characteristic ring-shaped rash.",
+ rem:["Tea tree oil diluted 2× daily","Apple cider vinegar direct application","Turmeric paste","Garlic paste (antifungal)","Coconut oil","Keep dry — critical"],
+ av:["Sharing clothing, towels","Sweating in area","Warm moist environments","Touching and spreading"],
+ diet:["Probiotics","Garlic","Avoid sugar and refined carbs","Coconut oil"],
+ doc:"Spreading rapidly, on scalp, or no improvement after 2 weeks",dur:"2–4 weeks"},
+
+{id:"fungal",n:"Fungal Skin Infection",cat:"Skin",icon:"🍄",risk:1,
+ p:["fungal rash","jock itch","athlete's foot","itchy groin","itchy between toes"],
+ s:["peeling skin","scaling skin","burning skin","moist skin rash","itchy armpits"],
+ desc:"Fungal infection in warm moist body areas — very common and treatable.",
+ rem:["Tea tree oil + coconut oil 2× daily","Apple cider vinegar diluted wash","Neem oil application","Keep area completely dry","Cornstarch to absorb moisture"],
+ av:["Moisture in area — most important","Tight synthetic underwear","Synthetic socks","Sharing towels"],
+ diet:["Probiotics — essential","Garlic daily","Avoid excess sugar","Low-sugar diet"],
+ doc:"Not improving in 2 weeks or nail involvement",dur:"2–4 weeks"},
+
+{id:"hairloss",n:"Hair Loss",cat:"Skin",icon:"💆",risk:1,
+ p:["hair loss","hair falling","thinning hair","bald patches","excessive hair fall"],
+ s:["scalp showing","hair in shower","hair on pillow","receding hairline"],
+ desc:"Excessive hair loss — nutritional, hormonal, or alopecia.",
+ rem:["Rosemary oil scalp massage daily","Onion juice scalp application","Castor oil + coconut oil massage","Scalp massage 4 min daily","Reduce heat styling"],
+ av:["Heat styling tools","Tight hairstyles","Harsh chemical treatments","Nutritional deficiencies","Crash dieting"],
+ diet:["Iron-rich foods","Zinc foods","Biotin foods (eggs, nuts)","B12 foods","Protein-rich foods","Vitamin D"],
+ doc:"Sudden patch loss, scalp inflammation, or associated with other symptoms",dur:"Months for regrowth"},
+
+// ENDOCRINE
+{id:"diab2",n:"Diabetes (Type 2)",cat:"Endocrine",icon:"🩸",risk:3,
+ p:["excessive thirst","frequent urination","high blood sugar"],
+ s:["increased hunger","blurred vision","slow healing wounds","fatigue","numbness in feet","darkened skin armpits"],
+ desc:"Chronic blood sugar dysregulation — requires medical management.",
+ rem:["Bitter gourd juice 30ml daily","Fenugreek seeds soaked overnight water morning","Cinnamon in warm water daily","Jamun seed powder","Amla juice every morning","Berberine supplement"],
+ av:["Refined sugar and carbs","White rice and bread","Sugary drinks","Processed foods","Sedentary lifestyle","Stress"],
+ diet:["Bitter gourd","Fenugreek","Amla","Leafy greens","Legumes","Whole grains","Cinnamon"],
+ doc:"Regular monitoring essential — see doctor for proper management",dur:"Chronic"},
+
+{id:"hypothyr",n:"Hypothyroidism",cat:"Endocrine",icon:"🦋",risk:2,
+ p:["unexplained weight gain","feeling cold always","fatigue always","hypothyroid"],
+ s:["hair loss thyroid","dry skin thyroid","constipation thyroid","depression","swelling face","slow heart rate","memory problems"],
+ desc:"Underactive thyroid not producing enough hormones.",
+ rem:["2 Brazil nuts daily (selenium)","Ashwagandha supplement","Coconut oil in diet","Regular exercise","Selenium-rich diet","Adequate iodine"],
+ av:["Raw goitrogenic vegetables excess","Gluten (Hashimoto's)","Processed foods","Calcium/iron with thyroid medication"],
+ diet:["Brazil nuts","Seafood (iodine)","Eggs","Lean meats","Selenium-rich foods"],
+ doc:"TSH blood test needed for diagnosis — usually requires prescription hormones",dur:"Chronic"},
+
+{id:"pcos",n:"PCOS",cat:"Endocrine",icon:"⚕️",risk:2,
+ p:["irregular periods","missed periods","hormonal imbalance","pcos"],
+ s:["weight gain pcos","excess facial hair","hormonal acne","hair thinning","pelvic pain","ovarian cysts"],
+ desc:"Hormonal disorder causing irregular periods, excess androgens, and cysts.",
+ rem:["Spearmint tea 2 cups/day (anti-androgen)","Cinnamon in warm water daily","Inositol supplement","Regular exercise — most effective","Ashwagandha","Vitex (chasteberry) supplement"],
+ av:["Refined carbs and sugar","Dairy (worsens androgen levels)","Processed food","Sedentary lifestyle","Stress"],
+ diet:["Low glycemic foods","Anti-inflammatory diet","Flaxseeds","Spearmint tea","Leafy greens","Legumes"],
+ doc:"Ultrasound and hormone blood tests needed for proper diagnosis",dur:"Chronic"},
+
+{id:"vitd",n:"Vitamin D Deficiency",cat:"Endocrine",icon:"☀️",risk:2,
+ p:["vitamin d deficiency","low vitamin d","bone pain muscles","always tired weak"],
+ s:["fatigue weakness","bone aching","muscle weakness","depression","frequent illness","hair loss","back pain"],
+ desc:"Pandemic-level deficiency affecting bone, muscle, immunity, and mood.",
+ rem:["20–30 min sunlight daily","Vitamin D3 + K2 supplement (2000–5000 IU)","Cod liver oil","Fatty fish consumption","UV lamp in winter"],
+ av:["Indoor sedentary lifestyle","High SPF sunblock all the time","Obesity (vit D stored in fat)"],
+ diet:["Fatty fish (salmon, sardines)","Egg yolks","Fortified milk","Mushrooms","Cod liver oil"],
+ doc:"Blood test (25-OH Vit D) recommended — supplement dose depends on level",dur:"3–6 months to restore"},
+
+// URINARY
+{id:"uti",n:"Urinary Tract Infection",cat:"Urinary",icon:"🚿",risk:2,
+ p:["burning urination","painful urination","frequent urination urgent"],
+ s:["cloudy urine","blood in urine","foul smelling urine","pelvic pain","lower abdominal pain"],
+ desc:"Bacterial infection of the urinary tract — very common especially in women.",
+ rem:["Drink 10 glasses water daily — flush bacteria","Unsweetened cranberry juice","D-mannose supplement (5g/day)","Probiotics (lactobacillus)","Parsley tea (diuretic)"],
+ av:["Holding urine","Synthetic underwear","Bubble baths and harsh soaps","Caffeine","Dehydration"],
+ diet:["Cranberry juice","Blueberries","Probiotic yogurt","Plenty of water","Vitamin C foods"],
+ doc:"Fever/chills (kidney infection), male with UTI, pregnancy, or symptoms >48h",dur:"3–7 days"},
+
+{id:"kidstone",n:"Kidney Stones",cat:"Urinary",icon:"🪨",risk:3,
+ p:["severe flank pain","pain radiating to groin","kidney pain"],
+ s:["blood in urine","nausea kidney pain","vomiting","frequent urination","groin pain"],
+ desc:"Hard deposits causing severe colicky pain when passing through urinary tract.",
+ rem:["2.5–3L water daily — critical","Lemon water (citrate prevents calcium stones)","Apple cider vinegar in water","Basil tea","Magnesium supplement"],
+ av:["Dehydration — biggest risk","Excess sodium","Red meat","Vitamin C supplements >1g","Excess oxalate"],
+ diet:["Lemon water throughout day","Plenty of fluids","Citrus fruits","Calcium from food"],
+ doc:"Fever (emergency), unbearable pain, stone >5mm, or blood in urine",dur:"Small stones: days–weeks"},
+
+{id:"period",n:"Menstrual Pain",cat:"Reproductive",icon:"🌸",risk:1,
+ p:["period pain","menstrual cramps","painful periods"],
+ s:["heavy bleeding","bloating period","back pain period","mood changes period","breast tenderness"],
+ desc:"Cramping pain before and during menstruation from uterine contractions.",
+ rem:["Hot compress on lower abdomen — best relief","Ginger tea with honey throughout day","Fennel seed tea (anti-spasm)","Turmeric golden milk","Raspberry leaf tea","Magnesium glycinate supplement","Omega-3 supplement"],
+ av:["Caffeine","Alcohol","Salty foods","Refined sugar","Smoking","Stress"],
+ diet:["Magnesium foods","Omega-3 foods","Dark chocolate","Ginger","Turmeric","Leafy greens"],
+ doc:"Disabling pain, soaking a pad hourly, or worsening over time",dur:"3–5 days per cycle"},
+
+{id:"white_dis",n:"Vaginal Discharge / Infection",cat:"Reproductive",icon:"⚕️",risk:1,
+ p:["white discharge","vaginal discharge","vaginal itching","thick discharge"],
+ s:["vaginal burning","redness","swelling","painful urination","discharge without odor"],
+ desc:"Candida overgrowth causing vaginal itching and cottage-cheese discharge.",
+ rem:["Plain probiotic yogurt (oral daily)","Apple cider vinegar diluted sitz bath","Coconut oil application","Garlic oral daily","Tea tree oil diluted sitz bath"],
+ av:["Tight synthetic underwear","Scented products","Douching","High sugar diet","Damp clothing"],
+ diet:["Probiotic-rich foods","Garlic","Coconut oil","Avoid sugar and refined carbs"],
+ doc:"First occurrence, pregnant, recurrent (>4/year), or no improvement in 3 days",dur:"3–7 days"},
+
+// EYES
+{id:"conjunc",n:"Conjunctivitis (Pink Eye)",cat:"Eyes",icon:"👁️",risk:1,
+ p:["red eye","pink eye","eye discharge"],
+ s:["eye itching","eye watering","crusty eye morning","swollen eyelid","eye burning"],
+ desc:"Inflamed conjunctiva — viral, bacterial, or allergic.",
+ rem:["Warm compress (bacterial)","Cold compress (allergic)","Saline eye wash","Rose water drops","Chamomile tea compress"],
+ av:["Contact lenses","Eye makeup","Touching eyes","Sharing towels"],
+ diet:["Vitamin A foods (carrots)","Vitamin C","Zinc foods"],
+ doc:"Vision changes, severe pain, or no improvement in 3 days",dur:"5–14 days"},
+
+{id:"dryeyes",n:"Dry Eyes",cat:"Eyes",icon:"💧",risk:1,
+ p:["dry eyes","eyes feel dry","eye irritation constant"],
+ s:["burning eyes","gritty eyes feeling","blurred vision intermittent","eye redness","light sensitivity"],
+ desc:"Insufficient tear production — increasingly common with screen use.",
+ rem:["Omega-3 supplement","Warm eyelid compress 10 min daily","20-20-20 rule","Rose water drops","Blink exercises","Humidifier"],
+ av:["AC blowing at eyes","Screen overuse","Smoke","Contact lens overuse","Dehydration"],
+ diet:["Omega-3 fish or flaxseed","Vitamin A foods","Plenty of water","Walnuts"],
+ doc:"Vision significantly impaired or severe inflammation",dur:"Chronic"},
+
+{id:"stye",n:"Stye",cat:"Eyes",icon:"👀",risk:1,
+ p:["stye eye","painful lump on eyelid","eyelid bump"],
+ s:["red lump eyelid","eye swelling","crusting eyelid","tender eyelid"],
+ desc:"Bacterial infection of an oil gland in the eyelid.",
+ rem:["Warm compress 10–15 min × 4/day (primary treatment)","Do not pop or squeeze","Clean with diluted baby shampoo","Tea tree oil diluted on closed lid"],
+ av:["Wearing contacts during stye","Eye makeup","Squeezing the stye"],
+ diet:["Vitamin A foods","Zinc foods","Warm turmeric milk"],
+ doc:"Not resolving in 1 week, spreading, or vision affected",dur:"1–2 weeks"},
+
+// EARS
+{id:"earinf",n:"Ear Infection",cat:"Ears",icon:"👂",risk:2,
+ p:["ear pain","earache","pain inside ear"],
+ s:["ear fullness","hearing loss temporary","fever earache","fluid from ear","ear ringing"],
+ desc:"Middle ear infection — often following upper respiratory illness.",
+ rem:["Warm compress on ear","Warm garlic oil drops","Warm olive oil drops","Onion compress over ear","Steam inhalation to open Eustachian tube"],
+ av:["Water in ear","Cotton swabs","Tobacco smoke","Blowing nose forcefully"],
+ diet:["Vitamin C foods","Garlic","Zinc foods","Ginger","Warm soups"],
+ doc:"Fever >101°F, discharge from ear, no improvement in 2–3 days, or hearing loss",dur:"7–10 days"},
+
+{id:"tinnitus",n:"Tinnitus (Ringing Ears)",cat:"Ears",icon:"🔔",risk:1,
+ p:["ringing in ears","tinnitus","buzzing in ears","noise in ears"],
+ s:["whooshing sound","hearing loss tinnitus","clicking ears","noise sensitivity"],
+ desc:"Perceived sound without external source — often high-pitched ringing.",
+ rem:["Ginkgo biloba extract 120–240mg/day","Magnesium supplement","White noise machine at night","Reduce caffeine","Zinc supplement"],
+ av:["Loud noise exposure","Caffeine","Alcohol","NSAIDs and aspirin","Stress","Smoking"],
+ diet:["Zinc-rich foods","Magnesium foods","Low-sodium","Avoid caffeine"],
+ doc:"Sudden onset, pulsatile tinnitus, hearing loss, or associated with vertigo",dur:"Often chronic"},
+
+// MENTAL HEALTH
+{id:"anxiety",n:"Anxiety",cat:"Mental Health",icon:"😰",risk:2,type:"mental",
+ p:["anxiety","excessive worry","nervousness constant","panic"],
+ s:["restlessness","heart racing anxiety","sweating anxiety","shaking","difficulty concentrating","insomnia","stomach upset anxiety","fear"],
+ desc:"Persistent, excessive worry beyond normal concerns.",
+ rem:["4-7-8 breathing: inhale 4, hold 7, exhale 8 (4 cycles)","Ashwagandha supplement (adaptogen)","Chamomile tea 3× daily","Lavender oil inhalation","Progressive muscle relaxation","Regular aerobic exercise","Journaling — externalize worry"],
+ av:["Caffeine — major amplifier","Alcohol","Social media overload","Isolation","Skipping meals","Sleep deprivation"],
+ diet:["Magnesium glycinate","Omega-3 fish oil","Chamomile tea","Dark chocolate","Fermented probiotic foods","L-theanine (green tea)"],
+ doc:"Severe anxiety, panic attacks, affecting daily function, or self-harm thoughts",dur:"Chronic — therapy + lifestyle",
+ affirm:"Your feelings are completely valid. Anxiety is one of the most common and treatable conditions. Millions manage it successfully every day. You are not alone in this."},
+
+{id:"depression",n:"Depression",cat:"Mental Health",icon:"😔",risk:3,type:"mental",
+ p:["depression","feeling sad constantly","hopeless","emptiness inside","feeling low"],
+ s:["loss of interest","fatigue mental","sleep changes","worthlessness","concentration problems","appetite changes","social withdrawal"],
+ desc:"Mood disorder causing persistent sadness and loss of interest.",
+ rem:["Exercise 30 min/day (proven as effective as medication for mild-moderate)","Saffron in warm milk daily (research-backed)","St. John's Wort tea (consult doctor)","Vitamin D3 supplement (2000+ IU)","Morning sunlight 10+ min daily","Omega-3 EPA supplement"],
+ av:["Alcohol (depressant)","Isolation","Poor diet","Inactivity","Social media comparison","Negative spirals"],
+ diet:["Omega-3 rich foods","Vitamin D foods","Tryptophan foods (turkey, eggs)","Dark chocolate","Fermented foods","Colorful vegetables"],
+ doc:"Please see a mental health professional — depression is very treatable with proper care.",dur:"Requires professional support",
+ affirm:"What you feel is real and valid. Depression is not weakness — it is a medical condition that responds to treatment. You deserve support and things genuinely can get better."},
+
+{id:"insomnia",n:"Insomnia",cat:"Mental Health",icon:"😴",risk:1,type:"mental",
+ p:["insomnia","cannot sleep","trouble sleeping","waking up at night"],
+ s:["difficulty falling asleep","early morning waking","unrefreshing sleep","daytime tiredness","irritability sleep"],
+ desc:"Difficulty initiating or maintaining sleep — affects 1 in 3 adults.",
+ rem:["Strict sleep schedule (same time daily — critical)","Chamomile + valerian tea 1h before bed","Magnesium glycinate supplement at night","4-7-8 breathing in bed","No screens 1h before sleep","Cool dark room 18–20°C"],
+ av:["Screens before bed (blue light)","Caffeine after noon","Alcohol (disrupts deep sleep)","Irregular sleep times","Naps after 3pm","Exercising right before bed"],
+ diet:["Tart cherry juice (natural melatonin)","Chamomile tea","Kiwi 1 hour before bed (research-backed)","Magnesium foods","Warm milk","Turkey (tryptophan)"],
+ doc:"Insomnia >3 nights/week for >3 months, severe daytime impact, or suspected sleep apnoea",dur:"CBT-I is gold standard treatment",
+ affirm:"Sleep struggles are incredibly frustrating. Know that insomnia is very treatable and with the right habits, restful sleep is absolutely achievable."},
+
+{id:"stress",n:"Stress",cat:"Mental Health",icon:"😫",risk:1,type:"mental",
+ p:["stressed","stress","overwhelmed","burnout","too much pressure"],
+ s:["tension headache","irritability","fatigue stress","muscle tension","stomach upset stress","concentration poor","jaw clenching"],
+ desc:"Physical and emotional response to excessive demands or pressure.",
+ rem:["5-minute cold water face dip (activates dive reflex)","Box breathing 4×4×4×4 method","Ashwagandha adaptogen supplement","Daily exercise (minimum 20 min)","Journaling — brain dump technique","Social connection","Nature walks — proven stress reducer"],
+ av:["Caffeine excess","Alcohol (temporary relief, worse after)","Social media","Overcommitting","Sleep deprivation","Processed foods","News overload"],
+ diet:["Magnesium-rich foods","Dark chocolate","Green tea (L-theanine)","Omega-3","Adaptogenic herbs","Fermented foods","Avoid caffeine and alcohol"],
+ doc:"If stress is severe, prolonged, or leading to burnout or mental health symptoms",dur:"Ongoing management",
+ affirm:"Feeling overwhelmed is a human experience. Small steps — breathing, a walk, talking to someone — genuinely add up. You're stronger than you know."},
+
+// INFECTIONS
+{id:"typhoid",n:"Typhoid Fever",cat:"Infections",icon:"🌡️",risk:3,
+ p:["prolonged high fever typhoid","step-ladder fever","fever getting worse each day"],
+ s:["weakness","abdominal pain typhoid","headache typhoid","constipation then diarrhea","loss of appetite","coated tongue","rose spots"],
+ desc:"Bacterial infection from contaminated food/water with sustained high fever.",
+ rem:["Strict rest and adequate fluids","Oral rehydration solution continuously","Clove tea (antimicrobial)","Garlic honey mixture","Banana and rice diet","Basil leaves + ginger tea"],
+ av:["Solid and spicy foods","Outside food and water","Physical exertion","Dairy during acute phase","Cold beverages"],
+ diet:["ORS","Coconut water","Boiled rice","Bananas","Boiled vegetables","Clear soups","Plenty of boiled water"],
+ doc:"⚠️ Requires blood/stool culture and antibiotics — see doctor promptly",dur:"2–4 weeks"},
+
+{id:"malaria",n:"Malaria",cat:"Infections",icon:"🦟",risk:3,
+ p:["cyclical fever chills","fever every 2 days","fever chills sweating cycles"],
+ s:["severe chills","headache severe","muscle pain","nausea malaria","vomiting","fatigue"],
+ desc:"Parasitic infection from mosquito bite causing cyclic fever.",
+ rem:["⚠️ See doctor immediately — requires anti-malarial drugs","Papaya leaf juice (for platelet support)","Ginger + tulsi + pepper tea","Adequate hydration","Complete rest","Mosquito net during treatment"],
+ av:["Mosquito exposure without protection","Strenuous activity","Dehydration","Solid heavy foods"],
+ diet:["Papaya leaf juice","Coconut water","ORS","Ginger tea","Light soups","Plenty of fluids"],
+ doc:"⚠️ Medical diagnosis required — malaria needs specific anti-malarial treatment urgently",dur:"Depends on treatment"},
+
+{id:"dengue",n:"Dengue Fever",cat:"Infections",icon:"🦟",risk:3,
+ p:["dengue fever","sudden very high fever dengue","pain behind eyes"],
+ s:["severe headache","muscle and joint pain severe","rash dengue","nausea","low platelet","bleeding gums"],
+ desc:"Mosquito-borne viral illness with distinctive bone-breaking pain.",
+ rem:["⚠️ See doctor immediately","Papaya leaf extract juice (proven platelet support)","Giloy (Tinospora) juice","Pomegranate juice","Complete bed rest","ORS for hydration"],
+ av:["NSAIDs/aspirin — DANGEROUS (causes bleeding)","Mosquito exposure","Physical activity","Dehydration"],
+ diet:["Papaya leaf juice — critical","Coconut water","Pomegranate juice","ORS","Ginger tea","Kiwi"],
+ doc:"⚠️ Go to hospital — platelet monitoring essential. Can become life-threatening.",dur:"7–10 days"},
+
+{id:"chickenpox",n:"Chickenpox",cat:"Infections",icon:"🔴",risk:2,
+ p:["itchy blisters","chickenpox","fluid-filled blisters all over"],
+ s:["fever chickenpox","fatigue","rash all over body","blisters burst crust","loss of appetite"],
+ desc:"Highly contagious varicella virus causing itchy blister rash.",
+ rem:["Colloidal oatmeal bath twice daily","Calamine lotion on blisters","Neem leaf water bath","Baking soda bath (soothing)","Keep nails short","Manuka honey on blisters"],
+ av:["Scratching — causes scars and infection","Contact with others","Aspirin — Reye's syndrome risk","Hot baths","Tight clothing"],
+ diet:["Soft cool foods","Yogurt","Coconut water","Vitamin C foods","Plenty of fluids"],
+ doc:"Fever >103°F, breathing difficulty, widespread infection, immunocompromised, or pregnant exposure",dur:"5–10 days"},
+
+{id:"tb",n:"Tuberculosis (TB)",cat:"Infections",icon:"🫁",risk:4,
+ p:["cough for weeks blood","persistent cough 3 weeks","coughing blood"],
+ s:["night sweats","unexplained weight loss","low grade fever evening","fatigue months","chest pain cough","loss of appetite"],
+ desc:"Bacterial lung infection — serious, requires long treatment course.",
+ rem:["⚠️ Requires immediate medical evaluation and treatment","Garlic (anti-mycobacterial support)","Turmeric supplement","High-protein diet for recovery","Complete rest","Strict course of antibiotics from doctor"],
+ av:["Any delay in seeking treatment","Spreading to others — wear mask","Alcohol","Immunosuppressive drugs without supervision"],
+ diet:["High protein diet","Eggs","Nuts","Legumes","Colorful vegetables","Vitamin D foods"],
+ doc:"🚨 See doctor immediately — TB is curable but requires 6 months of specific antibiotics",dur:"6+ months treatment"},
+
+// WOMEN'S HEALTH
+{id:"uti_wom",n:"Recurrent UTI (Women)",cat:"Women's Health",icon:"🚿",risk:2,
+ p:["recurring urine infection","keeps getting uti","urine infection again"],
+ s:["burning urination recurrent","frequent urination women","pelvic pressure"],
+ desc:"Recurring bacterial UTIs in women — anatomical reasons make women more susceptible.",
+ rem:["D-mannose supplement daily (preventive)","Cranberry extract daily","Wipe front to back","Urinate after intercourse","Cotton underwear exclusively","Probiotic lactobacillus"],
+ av:["Holding urine","Tight synthetics","Harsh soaps in genital area","Dehydration","Diaphragm use"],
+ diet:["Cranberry juice daily","Plenty of water","Probiotics","Vitamin C","Blueberries"],
+ doc:"3+ UTIs per year — discuss prophylactic antibiotics with doctor",dur:"Preventive management"},
+
+{id:"menopause",n:"Menopause Symptoms",cat:"Women's Health",icon:"🌡️",risk:1,
+ p:["hot flashes","night sweats menopause","menopause","irregular periods older"],
+ s:["mood swings","sleep problems menopause","vaginal dryness","weight gain menopause","decreased libido"],
+ desc:"Natural hormonal transition causing various symptoms in women 45–55.",
+ rem:["Black cohosh supplement","Phytoestrogen-rich foods (soy, flaxseed)","Evening primrose oil","Dong quai tea","Cooling strategies for hot flashes","Regular weight-bearing exercise (bone protection)"],
+ av:["Caffeine (hot flashes)","Alcohol","Spicy food (triggers flashes)","Smoking","Sedentary lifestyle"],
+ diet:["Soy foods (phytoestrogens)","Flaxseeds","Calcium-rich foods","Vitamin D","Leafy greens","Fatty fish"],
+ doc:"Severe symptoms, early menopause, or heart/bone protection discussion with doctor",dur:"Transition: 1–7 years"},
+
+// CHILDREN
+{id:"colic",n:"Colic / Baby Crying",cat:"Children",icon:"👶",risk:1,
+ p:["baby crying hours","baby colic","infant crying non stop"],
+ s:["baby pulling legs up","baby stomach hard","baby not consoled","infant gas"],
+ desc:"Unexplained intense crying in otherwise healthy infants.",
+ rem:["Gentle tummy massage clockwise","Bicycle legs movement gently","Skin-to-skin contact","White noise machine","Gripe water (check age-appropriateness)","Mother eliminate dairy if breastfeeding"],
+ av:["Overfeeding","Cow's milk formula (try alternatives)","Caffeine in breastfeeding mother"],
+ diet:["Breastfeeding mother: avoid dairy, caffeine, spicy food","Probiotics for baby — consult doctor"],
+ doc:"Fever, vomiting, blood in stool, or crying unusual for baby",dur:"Usually resolves by 3–4 months"},
+
+{id:"hand_foot_mouth",n:"Hand Foot Mouth Disease",cat:"Children",icon:"🤲",risk:2,
+ p:["blisters hands feet mouth","rash hands feet","mouth sores children"],
+ s:["fever child","drooling","refusing food","blisters mouth child","rash bottom"],
+ desc:"Viral illness in children with blisters in mouth and on hands/feet.",
+ rem:["Cold foods and drinks for mouth pain","Cool compress on blisters","ORS for dehydration","Chamomile mouth rinse","Paracetamol for fever (appropriate dose)"],
+ av:["Hot spicy or acidic foods","Contact with others — highly contagious","Sharing utensils"],
+ diet:["Cold yogurt","Ice pops","Smoothies","Cold water","Soft bland foods"],
+ doc:"Refusing all fluids, high fever, or worsening rapidly",dur:"7–10 days"},
+
+// GENERAL
+{id:"dehydration",n:"Dehydration",cat:"General",icon:"💧",risk:2,
+ p:["dehydration","not drinking water","very thirsty","dry mouth thirst"],
+ s:["dark urine","headache thirst","dizziness","dry lips","fatigue dehydration","confusion severe","sunken eyes"],
+ desc:"Insufficient fluid intake — affects every organ and function.",
+ rem:["Oral rehydration solution (ORS) — water+salt+sugar","Coconut water — natural electrolyte drink","Room temperature water sips every 10 min","Watermelon and cucumber consumption","Avoid exertion until rehydrated"],
+ av:["Caffeinated beverages (diuretics)","Alcohol","Physical exertion","Hot environments","Sugary drinks"],
+ diet:["Water — primary","Coconut water","ORS","Watermelon","Cucumber","Diluted fruit juice"],
+ doc:"Confusion, sunken eyes, very dark urine, rapid heart rate, or not urinating",dur:"Hours with fluid intake"},
+
+{id:"fever",n:"Fever",cat:"General",icon:"🌡️",risk:2,
+ p:["fever","high temperature","feeling hot","temperature high"],
+ s:["chills","sweating","weakness","headache fever","loss of appetite","body ache fever"],
+ desc:"Elevated body temperature — body's immune response to infection.",
+ rem:["Wet cloth on forehead and wrists","Warm (not cold) sponge bath","Tulsi + ginger + black pepper tea","Coriander seed water","Stay well hydrated with ORS or coconut water","Rest in cool comfortable environment"],
+ av:["Cold showers (shock)","Bundling up in multiple blankets","Heavy meals","Dehydration","Strenuous activity"],
+ diet:["Coconut water","ORS","Light rice porridge","Fresh fruit juice","Warm soups","Plenty of fluids"],
+ doc:"Fever >104°F, seizure, stiff neck, rash, or persisting >3 days",dur:"Depends on cause"},
+
+{id:"fatigue",n:"Chronic Fatigue",cat:"General",icon:"😩",risk:2,
+ p:["always tired","extreme fatigue","no energy","chronic tiredness"],
+ s:["brain fog fatigue","unrefreshing sleep","weakness","difficulty concentrating","muscle pain fatigue","poor stamina"],
+ desc:"Persistent exhaustion beyond normal tiredness — many possible causes.",
+ rem:["Check and correct: iron, B12, D3 levels","Ashwagandha adaptogen supplement","Regular sleep schedule","Gentle exercise (walking)","Reduce refined sugar","CoQ10 supplement"],
+ av:["Overexertion (boom-bust)","Refined carbs and sugar","Alcohol","Excessive caffeine","Irregular sleep","Processed foods"],
+ diet:["Iron-rich foods","B12 foods","Vitamin D","CoQ10 foods (beef, sardines)","Whole grains","Green leafy vegetables"],
+ doc:"Fatigue persisting >6 weeks, unexplained weight loss, or with other symptoms — see doctor",dur:"Depends on cause"},
+
+{id:"allergy",n:"Allergic Reaction",cat:"General",icon:"🌿",risk:2,
+ p:["allergic reaction","allergy","itching all over","rash allergy"],
+ s:["sneezing allergy","runny nose allergy","itchy eyes allergy","swelling","skin redness","breathing difficulty mild"],
+ desc:"Immune overreaction to allergen — pollen, food, medication, or pets.",
+ rem:["Identify and remove allergen immediately","Quercetin supplement (natural antihistamine)","Stinging nettle tea","Local honey (for pollen allergy — gradual desensitization)","Nasal saline rinse","Cold compress on reaction area"],
+ av:["Known allergens","NSAIDs (cross-reactions)","Alcohol","Stress","High-histamine foods"],
+ diet:["Quercetin foods (capers, onions)","Vitamin C","Omega-3","Probiotic foods","Anti-inflammatory diet"],
+ doc:"Throat swelling, difficulty breathing, severe swelling — ANAPHYLAXIS EMERGENCY",dur:"Depends on allergen exposure"},
+
+{id:"obesity",n:"Obesity / Weight Management",cat:"General",icon:"⚖️",risk:2,
+ p:["overweight","obesity","gaining weight","cannot lose weight"],
+ s:["breathlessness exertion","joint pain overweight","fatigue obesity","sleep apnoea","high blood pressure overweight"],
+ desc:"Excess body fat affecting health — complex condition needing comprehensive approach.",
+ rem:["16:8 intermittent fasting","Walk 10,000 steps daily minimum","Strength training 3×/week","Drink water before meals","Eat protein at every meal","Sleep 7–9h (crucial for weight control)"],
+ av:["Processed and ultra-processed foods","Sugary drinks","Refined carbs","Late night eating","Sedentary lifestyle","Crash dieting (slows metabolism)"],
+ diet:["High protein diet","Fiber-rich vegetables","Whole grains","Apple cider vinegar before meals","Green tea","Eliminate liquid calories"],
+ doc:"BMI >35, or weight-related health complications — medical supervision recommended",dur:"Lifestyle journey"},
+
+{id:"nausea",n:"Nausea",cat:"General",icon:"🤢",risk:1,
+ p:["nausea","feeling nauseous","urge to vomit","queasy"],
+ s:["vomiting","stomach discomfort","dizziness nausea","sweating nausea","pale nausea"],
+ desc:"Unpleasant sensation urging vomiting — many causes.",
+ rem:["Fresh ginger tea or raw ginger","Peppermint tea or inhalation","Acupressure on P6 point (inner wrist)","Lemon inhalation","Small bland bites","Cold cloth on back of neck","Sit upright"],
+ av:["Strong smells","Motion","Fatty foods","Large meals","Lying down after eating","Dehydration"],
+ diet:["Crackers","Ginger tea","Peppermint tea","Lemon water","Bland toast","BRAT diet"],
+ doc:"Projectile vomiting, severe abdominal pain, blood in vomit, or >2 days",dur:"Usually short-lived"},
+
+{id:"headache_gen",n:"General Headache",cat:"General",icon:"🤯",risk:1,
+ p:["headache","head pain","head hurts","head ache"],
+ s:["pain head","temples pain","forehead pain","head pressure"],
+ desc:"Non-specific head pain — usually tension or dehydration related.",
+ rem:["Drink water — dehydration is #1 cause","Peppermint oil on temples","Ginger + lemon tea","Cold or warm compress","Rest in quiet dark room","Magnesium supplement"],
+ av:["Dehydration","Skipping meals","Screen overuse","Poor posture","Stress","Caffeine withdrawal"],
+ diet:["Water — most important","Ginger tea","Magnesium foods","Regular meals","Reduce caffeine","Fruits and vegetables"],
+ doc:"Sudden severe 'thunderclap', fever+headache, neurological symptoms, or progressive worsening",dur:"Hours typically"},
+];
+
+// ══════════════════════════════════
+//  EMERGENCY DETECTION
+// ══════════════════════════════════
+const EMERGENCIES = [
+  {keys:["chest pain","arm pain","jaw pain"],title:"Possible Heart Attack",icon:"❤️",details:"Chest pain radiating to arm or jaw with sweating is a cardiac emergency. Do not wait."},
+  {keys:["cannot breathe","can't breathe","difficulty breathing severe"],title:"Severe Breathing Emergency",icon:"🫁",details:"Inability to breathe is life-threatening. Call emergency services immediately."},
+  {keys:["stroke","face drooping","arm weakness speech"],title:"Possible Stroke",icon:"🧠",details:"FAST: Face drooping, Arm weakness, Speech difficulty, Time to call emergency."},
+  {keys:["stiff neck fever severe headache"],title:"Possible Meningitis",icon:"🧠",details:"Severe headache + stiff neck + fever is a meningitis emergency."},
+  {keys:["allergic reaction throat swelling","throat swelling"],title:"Anaphylaxis",icon:"⚠️",details:"Throat swelling after allergen exposure can block airway. Use EpiPen if available, call emergency."},
+  {keys:["appendicitis","severe right lower abdominal pain"],title:"Possible Appendicitis",icon:"🚨",details:"Sudden severe lower-right abdominal pain could be appendicitis — requires emergency surgery."},
+  {keys:["overdose","took too many pills","swallowed poison"],title:"Possible Overdose / Poisoning",icon:"☠️",details:"Call Poison Control or emergency services immediately. Do not induce vomiting unless instructed."},
+  {keys:["unconscious","not waking up","passed out"],title:"Loss of Consciousness",icon:"🆘",details:"Unresponsive person needs emergency services immediately. Check airway and breathing."},
+];
+
+// ══════════════════════════════════
+//  CONVERSATIONAL RESPONSES
+// ══════════════════════════════════
+const CONVOS = [
+  {keys:["hi","hello","hey","hii","helo"],resp:()=>`👋 Hello! Welcome to MediChat AI.\n\nI'm here to help you understand your health. You can:\n• Describe your symptoms in detail\n• Ask about a specific condition\n• Ask for home remedies\n• Or just tell me how you're feeling\n\nWhat brings you here today?`},
+  {keys:["how are you","how r u","hows u"],resp:()=>`😊 I'm doing great and ready to help!\n\nHow are YOU feeling though? That's what matters here. Tell me about any symptoms or health concerns — I'm all ears! 👂`},
+  {keys:["thanks","thank you","thankyou","thx","thnks"],resp:()=>`🙏 You're very welcome!\n\nRemember — for serious or persisting symptoms, always consult a qualified doctor. Your health is precious.\n\nStay healthy and take good care of yourself! 💚`},
+  {keys:["bye","goodbye","good bye","see you","see ya"],resp:()=>`👋 Take care of yourself!\n\nRemember the basics: drink enough water, get good sleep, eat well, and move your body. Come back anytime you need health guidance. Stay well! 💚`},
+  {keys:["help","help me","what can you do","how to use"],resp:()=>`🩺 Here's how I can help you:\n\n✅ Describe symptoms → I'll identify possible conditions\n✅ Ask "remedies for [condition]" → Get home remedies\n✅ Ask "what to avoid for [condition]"\n✅ Mention duration, severity for better analysis\n✅ Ask about diet, medicines, or when to see a doctor\n\nExample: "I have fever, body ache and chills since 2 days"\n\nTry it — describe your symptoms now! 👇`},
+  {keys:["i am feeling bad","i feel bad","not feeling well","feeling unwell","i'm sick"],resp:()=>`😟 I'm sorry to hear you're not feeling well.\n\nCan you tell me more about what you're experiencing? For example:\n• What specific symptoms do you have?\n• When did it start?\n• How severe is it (mild/moderate/severe)?\n\nThe more detail you share, the better I can help you understand what might be going on. 💬`},
+  {keys:["i feel sad","i am sad","feeling depressed","feeling low"],resp:()=>`💙 I hear you — and it takes courage to say that.\n\nFeeling sad or low is something many people experience, and it's okay to not be okay. I'm here to listen.\n\nWould you like to talk about what you're going through? You can also check out the mental health section — I have information about anxiety, depression, and stress that might help.\n\nYou matter, and you're not alone. 💚`},
+  {keys:["i am pregnant","pregnant","pregnancy"],resp:()=>`🤱 Congratulations or noted — pregnancy changes health guidance significantly!\n\n⚠️ Important: Many home remedies and medications are NOT safe during pregnancy. Please consult your OB/GYN for any health concerns.\n\nI can share general information, but please always verify with your doctor for pregnancy-related health questions. What would you like to know?`},
+  {keys:["emergency","urgent","serious condition","very sick","extremely sick"],resp:()=>`🚨 If you or someone is in a life-threatening situation:\n\n📞 Call your local emergency number (911 / 112 / 108) IMMEDIATELY\n\nDo NOT wait — for:\n• Severe chest pain\n• Difficulty breathing\n• Unconsciousness\n• Stroke symptoms\n• Severe bleeding\n\nIf not an immediate emergency, describe your symptoms and I'll help assess the situation.`},
+  {keys:["doctor","see doctor","need doctor","hospital"],resp:()=>`🏥 Knowing when to see a doctor is important!\n\nGo to the ER immediately for:\n🔴 Chest pain, breathing difficulty, stroke signs, loss of consciousness\n\nSee a doctor soon for:\n🟡 Fever >3 days, worsening symptoms, persistent conditions\n\nHome care is usually fine for:\n🟢 Mild cold, minor stomach upset, mild headaches\n\nWould you like me to analyze specific symptoms to help you decide?`},
+  {keys:["what is","tell me about","explain","information about"],resp:(t)=>{
+    let q=t.toLowerCase().replace(/what is|tell me about|explain|information about/g,'').trim();
+    let found=DB.filter(d=>d.n.toLowerCase().includes(q)||d.id.includes(q));
+    if(found.length) return null; // will be handled by analyze
+    return `🔍 I don't have specific details on "${q}", but I can help with symptoms!\n\nDescribe any symptoms you or someone else is experiencing, and I'll analyze them to suggest possible conditions and home remedies.`;
+  }},
+];
+
+// ══════════════════════════════════
+//  SCORING ENGINE
+// ══════════════════════════════════
+function analyze(text){
+  const t=text.toLowerCase();
+  
+  // Check emergencies
+  for(const e of EMERGENCIES){
+    if(e.keys.some(k=>k.split(' ').every(w=>t.includes(w)))){
+      return {type:'emergency',data:e};
+    }
+  }
+  
+  // Check chat
+  for(const c of CONVOS){
+    if(c.keys.some(k=>t.includes(k))){
+      const r=c.resp(t);
+      if(r) return {type:'chat',text:r};
+    }
+  }
+  
+  // Tokenize
+  const words=t.split(/[\s,\.!?;]+/).filter(w=>w.length>2);
+  
+  // Score diseases
+  const scored=[];
+  for(const d of DB){
+    let score=0,matched=[];
+    // Primary symptoms (3 pts)
+    for(const p of d.p){
+      if(p.split(' ').every(w=>t.includes(w))){score+=3;matched.push(p);}
+    }
+    // Secondary symptoms (1 pt)
+    for(const s of d.s){
+      if(s.split(' ').every(w=>t.includes(w))){score+=1;matched.push(s);}
+    }
+    // Partial keyword match (0.5 pts)
+    for(const w of words){
+      if(d.p.some(p=>p.includes(w))||d.s.some(s=>s.includes(w))){
+        if(w.length>4) score+=0.5;
+      }
+    }
+    // Duration boost
+    if(/\d+\s*(day|week|month|hour)/.test(t)) score+=0.5;
+    if(score>0) scored.push({...d,score,matched});
+  }
+  
+  if(!scored.length) return {type:'unknown'};
+  scored.sort((a,b)=>b.score-a.score);
+  const maxScore=scored[0].score;
+  const results=scored.filter(d=>d.score>=maxScore*0.3).slice(0,4);
+  return {type:'diseases',results,maxScore};
+}
+
+// ══════════════════════════════════
+//  RENDER FUNCTIONS
+// ══════════════════════════════════
+
+function renderEmergency(e){
+  return `<div class="emg">
+    <div class="emg-t">${e.icon} ${e.title}</div>
+    <div class="emg-d">This looks like a serious situation that needs immediate medical attention. Please do not try to manage this at home.</div>
+    <div class="emg-btn">🚨 CALL EMERGENCY SERVICES IMMEDIATELY 🚨</div>
+  </div>`;
+}
+
+// Merge remedies from top matched diseases (deduplicate)
+function mergeRemedies(results){
+  const seen=new Set();
+  const rem=[],av=[],diet=[];
+  for(const d of results){
+    for(const r of d.rem){if(!seen.has(r)){seen.add(r);rem.push(r);}}
+    for(const a of d.av){if(!seen.has('av:'+a)){seen.add('av:'+a);av.push(a);}}
+    if(d.diet){for(const t of d.diet){if(!seen.has('dt:'+t)){seen.add('dt:'+t);diet.push(t);}}}
+  }
+  // cap at reasonable lengths
+  return {rem:rem.slice(0,8),av:av.slice(0,6),diet:diet.slice(0,8)};
+}
+
+function renderResponse(result){
+  if(result.type==='chat') return `<div style="font-size:13.5px;color:var(--text);line-height:1.75;white-space:pre-wrap">${result.text}</div>`;
+
+  if(result.type==='emergency') return renderEmergency(result.data);
+
+  if(result.type==='unknown') return `<div class="nomatch">
+    <div style="font-size:32px;margin-bottom:8px">🔍</div>
+    <div style="font-family:'DM Serif Display',serif;font-size:17px;margin-bottom:8px">Can You Tell Me More?</div>
+    <div style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:14px">I want to give you the right remedies. Please describe your symptoms a bit more clearly:</div>
+    <ul class="rlist">
+      <li>What exactly are you feeling? (e.g. fever, cough, pain)</li>
+      <li>Where is the pain or discomfort?</li>
+      <li>How many days has this been going on?</li>
+      <li>Is it mild, moderate or severe?</li>
+    </ul>
+    <div style="margin-top:14px">
+      <div style="font-size:11px;font-weight:800;color:var(--acc);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px">Quick Examples</div>
+      <div class="chips">
+        <div class="chip" onclick="quickAsk('I have fever, body ache and chills since 2 days')">Fever + Body Ache</div>
+        <div class="chip" onclick="quickAsk('Severe headache with nausea and light sensitivity')">Headache + Nausea</div>
+        <div class="chip" onclick="quickAsk('Stomach pain nausea and vomiting after eating')">Stomach Issues</div>
+        <div class="chip" onclick="quickAsk('I feel anxious, restless and cannot sleep')">Anxiety + Sleep</div>
+        <div class="chip" onclick="quickAsk('Runny nose sneezing and sore throat')">Cold Symptoms</div>
+        <div class="chip" onclick="quickAsk('Burning sensation while urinating and frequent urge')">Urine Issue</div>
+      </div>
+    </div>
+  </div>`;
+
+  if(result.type==='diseases'){
+    const {results}=result;
+    const primary=results[0];
+    const isMental=primary.type==='mental';
+
+    // Extract duration from original query if available
+    const durNote=primary.doc;
+
+    // Merge remedies from top 2 matches for breadth
+    const merged=mergeRemedies(results.slice(0,2));
+
+    let html='';
+
+    if(isMental){
+      // Mental health — warm, personal tone
+      html+=`<div class="rem-block" style="border-color:rgba(155,127,232,.25)">
+        <div class="rem-body">
+          ${primary.affirm?`<div class="affirm" style="margin-bottom:14px">"${primary.affirm}"</div>`:''}
+          <div class="slbl p">💜 What Can Help You</div>
+          <ul class="rlist">${merged.rem.map(r=>`<li>${r}</li>`).join('')}</ul>
+          <div class="slbl r" style="margin-top:14px">🚫 Things to Avoid Right Now</div>
+          <ul class="alist">${merged.av.map(a=>`<li>${a}</li>`).join('')}</ul>
+          ${merged.diet.length?`<div class="slbl b" style="margin-top:14px">🥗 Nourish Yourself</div><div class="tags">${merged.diet.map(t=>`<span class="tag tg">${t}</span>`).join('')}</div>`:''}
+        </div>
+      </div>`;
+    } else {
+      html+=`<div class="rem-block">
+        <div class="rem-body">
+          <div class="slbl g">🌿 Home Remedies for Your Symptoms</div>
+          <ul class="rlist">${merged.rem.map(r=>`<li>${r}</li>`).join('')}</ul>
+          <div class="slbl r" style="margin-top:14px">🚫 Avoid These</div>
+          <ul class="alist">${merged.av.map(a=>`<li>${a}</li>`).join('')}</ul>
+          ${merged.diet.length?`<div class="slbl b" style="margin-top:14px">🥗 Eat & Drink</div><div class="tags">${merged.diet.map(t=>`<span class="tag tg">${t}</span>`).join('')}</div>`:''}
+        </div>
+      </div>`;
+    }
+
+    // Doctor advice block — always shown, no disease name mentioned
+    html+=`<div class="docal" style="margin-top:0;border-radius:11px">
+      <span>⚕️</span>
+      <span><strong>When to see a doctor:</strong> ${durNote}</span>
+    </div>`;
+
+    html+=`<div class="disclaim">ℹ️ These are general home remedies only. They are not a diagnosis or prescription. If symptoms are severe or worsening, please consult a healthcare professional.</div>`;
+
+    return html;
+  }
+  return '';
+}
+
+// ══════════════════════════════════
+//  CHAT FUNCTIONS
+// ══════════════════════════════════
+const chatEl=document.getElementById('chat');
+const inp=document.getElementById('inp');
+
+function addMsg(html,type){
+  const w=document.createElement('div');
+  w.className='mw '+type;
+  if(type==='user'){
+    w.innerHTML=`<div class="bub-user">${html}</div>`;
+  } else {
+    w.innerHTML=`<div class="av">🩺</div><div class="bub-bot">${html}</div>`;
+  }
+  chatEl.appendChild(w);
+  chatEl.scrollTop=chatEl.scrollHeight;
+}
+
+function showTyping(){
+  const w=document.createElement('div');
+  w.className='typing-w';w.id='typing';
+  w.innerHTML=`<div class="av">🩺</div><div class="typing-b"><div class="td"></div><div class="td"></div><div class="td"></div></div>`;
+  chatEl.appendChild(w);
+  chatEl.scrollTop=chatEl.scrollHeight;
+}
+function hideTyping(){const t=document.getElementById('typing');if(t)t.remove();}
+
+function quickAsk(text){
+  inp.value=text;
+  sendMsg();
+}
+
+function sendMsg(){
+  const text=inp.value.trim();
+  if(!text) return;
+  addMsg(escHTML(text),'user');
+  inp.value='';inp.style.height='';
+  showTyping();
+  setTimeout(()=>{
+    hideTyping();
+    const result=analyze(text);
+    addMsg(renderResponse(result),'bot');
+  },700+Math.random()*500);
+}
+
+function escHTML(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// Auto-resize textarea
+inp.addEventListener('input',function(){
+  this.style.height='';
+  this.style.height=Math.min(this.scrollHeight,110)+'px';
+});
+inp.addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}
+});
+
+// ══════════════════════════════════
+//  WELCOME MESSAGE
+// ══════════════════════════════════
+function showWelcome(){
+  const html=`<div class="welcome">
+    <span class="wlogo">🩺</span>
+    <div class="wtitle">MediChat AI</div>
+    <div class="wsub">HOME REMEDIES · FULLY OFFLINE</div>
+    <div class="wfeatures">
+      <div class="wf"><span class="wf-icon">🌿</span><span>Tell me your symptoms — I'll give you home remedies</span></div>
+      <div class="wf"><span class="wf-icon">🚫</span><span>What to eat, avoid, and drink for relief</span></div>
+      <div class="wf"><span class="wf-icon">⚕️</span><span>Tells you exactly when to see a doctor</span></div>
+      <div class="wf"><span class="wf-icon">🧠</span><span>Mental health & emotional support included</span></div>
+      <div class="wf"><span class="wf-icon">📵</span><span>100% offline — no internet needed</span></div>
+    </div>
+    <div style="font-size:11px;font-weight:800;color:var(--acc);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px">Describe Your Symptoms →</div>
+    <div class="chips">
+      <div class="chip" onclick="quickAsk('I have fever, headache and body aches for 2 days')">Fever + Ache</div>
+      <div class="chip" onclick="quickAsk('Stomach pain nausea and diarrhea')">Stomach Issues</div>
+      <div class="chip" onclick="quickAsk('I feel very anxious and worried all the time')">Anxiety</div>
+      <div class="chip" onclick="quickAsk('Runny nose sneezing sore throat')">Cold Symptoms</div>
+      <div class="chip" onclick="quickAsk('Lower back pain and stiffness')">Back Pain</div>
+      <div class="chip" onclick="quickAsk('Itchy red skin rash with bumps')">Skin Rash</div>
+      <div class="chip" onclick="quickAsk('Burning when urinating and need to go frequently')">Urine Issue</div>
+      <div class="chip" onclick="quickAsk('I cannot sleep at night and feel restless')">Can't Sleep</div>
+    </div>
+    <div class="disclaim" style="margin-top:14px">ℹ️ I give home remedies and general guidance only — not a medical diagnosis.</div>
+  </div>`;
+  addMsg(html,'bot');
+}
+
+showWelcome();
+</script>
+</body>
+</html>
